@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="りんのチェック" />
+  <title>りんの朝チェックリスト</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #fce4ef;
+      font-family: -apple-system, 'Helvetica Neue', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 16px 12px 40px;
+    }
+
+    .phone-wrap {
+      background: #fdf0f5;
+      border-radius: 28px;
+      border: 2px solid #f4c0d1;
+      width: 100%;
+      max-width: 400px;
+      overflow: hidden;
+    }
+
+    .status-bar {
+      background: #f9d0e2;
+      padding: 12px 20px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .date-str { font-size: 12px; color: #993556; font-weight: 600; }
+    .hearts { font-size: 14px; letter-spacing: 3px; }
+
+    .app-header {
+      background: #f9d0e2;
+      padding: 10px 20px 16px;
+      text-align: center;
+      border-bottom: 1.5px solid #f4c0d1;
+    }
+    .app-title { font-size: 20px; font-weight: 700; color: #72243E; letter-spacing: 0.04em; }
+    .app-subtitle { font-size: 12px; color: #993556; margin-top: 3px; }
+
+    .progress-section {
+      background: #fff5f9;
+      padding: 12px 20px;
+      border-bottom: 1px solid #f4c0d1;
+    }
+    .progress-row { display: flex; align-items: center; gap: 10px; }
+    .prog-bar-bg { flex: 1; height: 8px; background: #f4c0d1; border-radius: 99px; overflow: hidden; }
+    .prog-bar { height: 100%; background: #D4537E; border-radius: 99px; transition: width 0.4s ease; }
+    .prog-text { font-size: 12px; color: #993556; font-weight: 600; min-width: 36px; text-align: right; }
+
+    .col-heads {
+      display: grid;
+      grid-template-columns: 1fr 60px 60px;
+      gap: 4px;
+      padding: 10px 16px 4px;
+      background: #fff5f9;
+    }
+    .col-head-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      padding: 4px 0;
+      border-radius: 99px;
+    }
+    .col-head-rin { background: #FBEAF0; color: #993556; }
+    .col-head-oya { background: #E6F1FB; color: #185FA5; }
+
+    .list-area { background: #fff5f9; padding: 6px 12px 12px; }
+
+    .item {
+      display: grid;
+      grid-template-columns: 1fr 60px 60px;
+      gap: 4px;
+      align-items: center;
+      background: #ffffff;
+      border: 1.5px solid #f4c0d1;
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 8px;
+      transition: opacity 0.2s;
+    }
+    .item.all-done { opacity: 0.45; }
+    .item.all-done .item-name { text-decoration: line-through; color: #B4B2A9; }
+
+    .item-left { display: flex; align-items: center; gap: 8px; }
+    .item-emoji { font-size: 20px; width: 26px; text-align: center; flex-shrink: 0; }
+    .item-name { font-size: 13px; color: #2C2C2A; line-height: 1.5; font-weight: 500; }
+
+    .check-cell { display: flex; justify-content: center; align-items: center; }
+    .check-btn {
+      width: 38px; height: 38px;
+      border-radius: 50%;
+      border: 2px solid #f4c0d1;
+      background: #fff5f9;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.18s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .check-btn:active { transform: scale(0.92); }
+    .check-btn.done-rin { background: #D4537E; border-color: #D4537E; }
+    .check-btn.done-oya { background: #378ADD; border-color: #378ADD; }
+    .check-mark { display: none; }
+    .check-btn.done-rin .check-mark,
+    .check-btn.done-oya .check-mark { display: block; }
+
+    .add-section {
+      background: #fdf0f5;
+      padding: 10px 14px;
+      border-top: 1px solid #f4c0d1;
+      display: flex;
+      gap: 8px;
+    }
+    .add-input {
+      flex: 1;
+      font-size: 14px;
+      padding: 10px 14px;
+      border: 1.5px solid #f4c0d1;
+      border-radius: 99px;
+      background: #fff;
+      color: #2C2C2A;
+      outline: none;
+      min-width: 0;
+      -webkit-appearance: none;
+    }
+    .add-input:focus { border-color: #D4537E; }
+    .add-btn {
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px 16px;
+      border: none;
+      border-radius: 99px;
+      background: #D4537E;
+      color: #fff;
+      cursor: pointer;
+      white-space: nowrap;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .add-btn:active { background: #993556; }
+
+    .legend {
+      display: flex;
+      gap: 14px;
+      padding: 8px 16px;
+      background: #fdf0f5;
+      border-top: 1px solid #f4c0d1;
+      justify-content: center;
+    }
+    .legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #993556; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+    .banner {
+      display: none;
+      text-align: center;
+      padding: 16px;
+      background: #FBEAF0;
+      border-top: 1.5px solid #f4c0d1;
+      color: #72243E;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
+    .reset-area {
+      padding: 10px 14px 16px;
+      background: #fdf0f5;
+    }
+    .reset-btn {
+      width: 100%;
+      font-size: 13px;
+      padding: 10px;
+      border: 1.5px solid #f4c0d1;
+      border-radius: 99px;
+      background: transparent;
+      color: #993556;
+      cursor: pointer;
+      font-weight: 500;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .reset-btn:active { background: #FBEAF0; }
+  </style>
+</head>
+<body>
+  <div class="phone-wrap">
+    <div class="status-bar">
+      <div class="date-str" id="date-str"></div>
+      <div class="hearts">♡ ♡ ♡</div>
+    </div>
+
+    <div class="app-header">
+      <div class="app-title">✿ 朝のチェックリスト ✿</div>
+      <div class="app-subtitle">いってらっしゃい、りん！</div>
+    </div>
+
+    <div class="progress-section">
+      <div class="progress-row">
+        <div class="prog-bar-bg"><div class="prog-bar" id="bar" style="width:0%"></div></div>
+        <div class="prog-text" id="prog-text">0 / 0</div>
+      </div>
+    </div>
+
+    <div class="col-heads">
+      <div></div>
+      <div class="col-head-label col-head-rin">りん</div>
+      <div class="col-head-label col-head-oya">親</div>
+    </div>
+
+    <div class="list-area" id="list-container"></div>
+
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#D4537E;"></div>りん済み</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#378ADD;"></div>親済み</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#f4c0d1;"></div>未確認</div>
+    </div>
+
+    <div class="add-section">
+      <input class="add-input" id="new-text" type="text" placeholder="アイテムを追加..." />
+      <button class="add-btn" onclick="addItem()">追加</button>
+    </div>
+
+    <div class="banner" id="banner">✨ ダブルチェック完了！いってらっしゃい ✨</div>
+
+    <div class="reset-area">
+      <button class="reset-btn" onclick="resetAll()">リセット（翌朝用）</button>
+    </div>
+  </div>
+
+  <script>
+    const DAYS = ["日","月","火","水","木","金","土"];
+    function updateDate() {
+      const now = new Date();
+      document.getElementById("date-str").textContent =
+        now.getFullYear() + "年" + (now.getMonth()+1) + "月" + now.getDate() + "日（" + DAYS[now.getDay()] + "）";
+    }
+    updateDate();
+
+    const DEFAULT_ITEMS = [
+      { id:1, emoji:"💇‍♀️", name:"ヘアアイロンの電源を切った" },
+      { id:2, emoji:"🍽️",  name:"食器（お皿・コップ）を片付けた" },
+      { id:3, emoji:"🧹",  name:"床に何も置いてない状態か" },
+    ];
+
+    function loadItems() {
+      try {
+        const saved = localStorage.getItem("rin_items");
+        if (saved) return JSON.parse(saved);
+      } catch(e) {}
+      return DEFAULT_ITEMS.map(i => ({ ...i, rin:false, oya:false }));
+    }
+
+    function saveItems() {
+      try { localStorage.setItem("rin_items", JSON.stringify(items)); } catch(e) {}
+    }
+
+    let items = loadItems();
+    let nextId = Math.max(...items.map(i => i.id), 3) + 1;
+
+    function checkSVG() {
+      return `<svg class="check-mark" width="13" height="10" viewBox="0 0 13 10"><polyline points="1,5 5,9 12,1" stroke="white" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    }
+
+    function render() {
+      const c = document.getElementById("list-container");
+      c.innerHTML = "";
+      items.forEach(item => {
+        const done = item.rin && item.oya;
+        const el = document.createElement("div");
+        el.className = "item" + (done ? " all-done" : "");
+        el.innerHTML = `
+          <div class="item-left">
+            <span class="item-emoji">${item.emoji}</span>
+            <span class="item-name">${item.name}</span>
+          </div>
+          <div class="check-cell">
+            <button class="check-btn ${item.rin ? 'done-rin' : ''}" onclick="toggle(${item.id},'rin')">
+              ${checkSVG()}
+            </button>
+          </div>
+          <div class="check-cell">
+            <button class="check-btn ${item.oya ? 'done-oya' : ''}" onclick="toggle(${item.id},'oya')">
+              ${checkSVG()}
+            </button>
+          </div>
+        `;
+        c.appendChild(el);
+      });
+      updateProgress();
+    }
+
+    function toggle(id, who) {
+      const item = items.find(i => i.id === id);
+      if (item) { item[who] = !item[who]; saveItems(); render(); }
+    }
+
+    function addItem() {
+      const input = document.getElementById("new-text");
+      const name = input.value.trim();
+      if (!name) return;
+      items.push({ id: nextId++, emoji:"✅", name, rin:false, oya:false });
+      input.value = "";
+      saveItems();
+      render();
+    }
+
+    document.getElementById("new-text").addEventListener("keydown", e => {
+      if (e.key === "Enter") addItem();
+    });
+
+    function updateProgress() {
+      const total = items.length;
+      const done = items.filter(i => i.rin && i.oya).length;
+      const pct = total ? Math.round(done / total * 100) : 0;
+      document.getElementById("bar").style.width = pct + "%";
+      document.getElementById("prog-text").textContent = done + " / " + total;
+      document.getElementById("banner").style.display = (total > 0 && done === total) ? "block" : "none";
+    }
+
+    function resetAll() {
+      items = items.map(i => ({ ...i, rin:false, oya:false }));
+      saveItems();
+      updateDate();
+      render();
+    }
+
+    render();
+  </script>
+</body>
+</html>
